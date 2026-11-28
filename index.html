@@ -11,7 +11,7 @@
 :root {
   --bar: #1b1f24; --bar-fg: #f5f6f8;
   --bg: #f2f3f5; --card: #ffffff; --line: #d6d9df; --line-soft: #e8eaee;
-  --fg: #1c2026; --muted: #5a6270; --faint: #8a919c;
+  --fg: #1c2026; --muted: #5a6270; --faint: #6b7280;
   --blue: #1f5fbf; --blue-bg: #e8f0fc; --blue-ink: #154a99;
   --green: #1d6b3c; --green-bg: #e6f3ea;
   --red: #a4231f; --red-bg: #fbe9e7;
@@ -25,7 +25,14 @@ html, body { margin: 0; }
 body { background: var(--bg); color: var(--fg); font: 15px/1.45 var(--font); }
 button, input { font: inherit; color: inherit; }
 button { cursor: pointer; }
-:focus-visible { outline: 3px solid #7aa7ea; outline-offset: 2px; }
+:focus-visible { outline: 3px solid #1f5fbf; outline-offset: 2px; }
+.topbar :focus-visible { outline-color: #f5f6f8; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.rowbtn { background: none; border: 0; padding: 6px 0; margin: -6px 0; font: inherit; font-weight: inherit; color: inherit; text-align: left; cursor: pointer; border-radius: 4px; }
+.rowbtn[aria-pressed="true"] { font-weight: 700; }
+.kv h1.big { font-size: 22px; line-height: 1.3; }
+[tabindex="-1"]:focus { outline: none; }
+[tabindex="-1"]:focus-visible { outline: 3px solid #1f5fbf; outline-offset: 2px; }
 [hidden] { display: none !important; }
 .mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
 
@@ -44,6 +51,9 @@ main { padding: 24px max(16px, 2vw) 48px; }
 .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); }
 .pad { padding: 28px 32px; }
 @media (max-width: 600px) { .pad { padding: 20px 18px; } }
+.narrow { grid-template-columns: minmax(0, 1fr); }
+@media (max-width: 420px) { .step-icon { width: 44px; height: 44px; } h1 { font-size: 24px; } .scan-row { flex-wrap: wrap; } .scan-row .btn { flex: 1 1 100%; } }
+h1, h2, .big, .opname { overflow-wrap: anywhere; }
 .eyebrow { font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
 h1, h2, h3 { margin: 0; text-wrap: balance; }
 h1 { font-size: 30px; line-height: 1.2; }
@@ -75,9 +85,9 @@ label.field { display: block; font-weight: 600; margin-bottom: 8px; }
 .msg { border: 2px solid; border-radius: 8px; padding: 18px 22px; display: grid; grid-template-columns: auto 1fr; gap: 4px 16px; margin-top: 20px; }
 .msg.error { border-color: var(--red); background: var(--red-bg); }
 .msg.ok { border-color: var(--green); background: var(--green-bg); }
-.msg h3 { font-size: 19px; }
-.msg.error h3 { color: var(--red); }
-.msg.ok h3 { color: var(--green); }
+.msg h2 { font-size: 19px; }
+.msg.error h2 { color: var(--red); }
+.msg.ok h2 { color: var(--green); }
 .msg p { margin: 2px 0 0; }
 .msg .ico { grid-row: span 3; padding-top: 2px; }
 .msg ol { margin: 6px 0 0; padding-left: 20px; }
@@ -145,7 +155,7 @@ td.op { font-weight: 600; }
 .panel { padding: 22px 24px; display: grid; gap: 14px; }
 .panel h2 { font-size: 20px; }
 .panel p { margin: 0; }
-.panel .opname { font-size: 26px; font-weight: 700; line-height: 1.2; }
+.panel .opname { font-size: 26px; font-weight: 700; line-height: 1.2; margin: 4px 0 10px; }
 .saves { background: #f2f3f5; border-radius: 8px; padding: 14px 16px; font-size: 14.5px; }
 .saves b { display: block; margin-bottom: 4px; }
 .panel .btn { width: 100%; }
@@ -163,7 +173,7 @@ td.op { font-weight: 600; }
 .scrim { position: fixed; inset: 0; background: rgba(20, 24, 30, .55); display: grid; place-items: center; padding: 16px; z-index: 20; }
 .modal { background: #fff; border-radius: 12px; max-width: 640px; width: 100%; border-top: 8px solid var(--red); padding: 28px 32px; display: grid; gap: 14px; }
 .modal-head { display: grid; grid-template-columns: auto 1fr; gap: 6px 18px; }
-.modal-head h3 { font-size: 23px; }
+.modal-head h2 { font-size: 23px; }
 .modal-head p { margin: 0; }
 .todo-box { background: #f2f3f5; border-radius: 8px; padding: 16px 20px; }
 .todo-box ol { margin: 6px 0 0; padding-left: 20px; }
@@ -183,12 +193,13 @@ td.op { font-weight: 600; }
 </header>
 
 <main id="app"><div class="loading">Loading…</div></main>
+<div id="live" class="sr-only" aria-live="polite" aria-atomic="true"></div>
 
 <div class="scrim" id="scrim" hidden>
-  <div class="modal" role="alertdialog" aria-modal="true" aria-labelledby="mTitle">
+  <div class="modal" role="alertdialog" aria-modal="true" aria-labelledby="mTitle" aria-describedby="mBody mSaved">
     <div class="modal-head">
       <svg width="30" height="34" viewBox="0 0 24 28" aria-hidden="true"><rect x="3" y="12" width="18" height="14" rx="3" fill="none" stroke="#a4231f" stroke-width="2.4"/><path d="M7 12V8a5 5 0 0 1 10 0v4" fill="none" stroke="#a4231f" stroke-width="2.4"/></svg>
-      <div><h3 id="mTitle"></h3><p id="mBody"></p></div>
+      <div><h2 id="mTitle"></h2><p id="mBody"></p></div>
     </div>
     <div class="todo-box"><b>What to do</b><ol id="mTodo"></ol></div>
     <p class="small" id="mSaved">Nothing was saved.</p>
@@ -244,12 +255,12 @@ function load(k) { try { return localStorage.getItem(k); } catch (e) { return nu
 
 /* ---------- icons ---------- */
 const I = {
-  done: '<svg viewBox="0 0 26 26"><circle cx="13" cy="13" r="13" fill="#1d6b3c"/><path d="M7.5 13.5l3.6 3.5 7.4-8" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
-  prog: '<svg viewBox="0 0 26 26"><circle cx="13" cy="13" r="13" fill="#1f5fbf"/><path d="M10.5 8.5l7 4.5-7 4.5z" fill="#fff"/></svg>',
-  ready: '<svg viewBox="0 0 26 26"><circle cx="13" cy="13" r="11.5" fill="none" stroke="#1f5fbf" stroke-width="2.6"/></svg>',
-  wait: '<svg viewBox="0 0 26 26"><circle cx="13" cy="13" r="11.5" fill="none" stroke="#8a919c" stroke-width="1.8"/><rect x="8.5" y="12" width="9" height="7" rx="1.5" fill="none" stroke="#8a919c" stroke-width="1.8"/><path d="M10.5 12v-2a2.5 2.5 0 0 1 5 0v2" fill="none" stroke="#8a919c" stroke-width="1.8"/></svg>',
-  insp: '<svg viewBox="0 0 26 26"><circle cx="13" cy="13" r="11.5" fill="none" stroke="#8a5a00" stroke-width="2.4"/><circle cx="12" cy="12" r="4" fill="none" stroke="#8a5a00" stroke-width="2"/><path d="M15 15l3.5 3.5" stroke="#8a5a00" stroke-width="2.2" stroke-linecap="round"/></svg>',
-  fail: '<svg viewBox="0 0 26 26"><circle cx="13" cy="13" r="13" fill="#a4231f"/><path d="M9 9l8 8M17 9l-8 8" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/></svg>',
+  done: '<svg aria-hidden="true" focusable="false" viewBox="0 0 26 26"><circle cx="13" cy="13" r="13" fill="#1d6b3c"/><path d="M7.5 13.5l3.6 3.5 7.4-8" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  prog: '<svg aria-hidden="true" focusable="false" viewBox="0 0 26 26"><circle cx="13" cy="13" r="13" fill="#1f5fbf"/><path d="M10.5 8.5l7 4.5-7 4.5z" fill="#fff"/></svg>',
+  ready: '<svg aria-hidden="true" focusable="false" viewBox="0 0 26 26"><circle cx="13" cy="13" r="11.5" fill="none" stroke="#1f5fbf" stroke-width="2.6"/></svg>',
+  wait: '<svg aria-hidden="true" focusable="false" viewBox="0 0 26 26"><circle cx="13" cy="13" r="11.5" fill="none" stroke="#8a919c" stroke-width="1.8"/><rect x="8.5" y="12" width="9" height="7" rx="1.5" fill="none" stroke="#8a919c" stroke-width="1.8"/><path d="M10.5 12v-2a2.5 2.5 0 0 1 5 0v2" fill="none" stroke="#8a919c" stroke-width="1.8"/></svg>',
+  insp: '<svg aria-hidden="true" focusable="false" viewBox="0 0 26 26"><circle cx="13" cy="13" r="11.5" fill="none" stroke="#8a5a00" stroke-width="2.4"/><circle cx="12" cy="12" r="4" fill="none" stroke="#8a5a00" stroke-width="2"/><path d="M15 15l3.5 3.5" stroke="#8a5a00" stroke-width="2.2" stroke-linecap="round"/></svg>',
+  fail: '<svg aria-hidden="true" focusable="false" viewBox="0 0 26 26"><circle cx="13" cy="13" r="13" fill="#a4231f"/><path d="M9 9l8 8M17 9l-8 8" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/></svg>',
   err: '<svg width="30" height="30" viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="11.5" fill="none" stroke="#a4231f" stroke-width="2.4"/><path d="M13 7.5v7" stroke="#a4231f" stroke-width="2.6" stroke-linecap="round"/><circle cx="13" cy="18.5" r="1.6" fill="#a4231f"/></svg>',
   ok: '<svg width="30" height="30" viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="13" fill="#1d6b3c"/><path d="M7.5 13.5l3.6 3.5 7.4-8" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   barcode: '<svg viewBox="0 0 34 30" aria-hidden="true"><g fill="#1f5fbf"><rect x="1" y="2" width="3" height="26" rx="1"/><rect x="7" y="2" width="2" height="26" rx="1"/><rect x="12" y="2" width="4" height="26" rx="1"/><rect x="19" y="2" width="2" height="26" rx="1"/><rect x="24" y="2" width="3" height="26" rx="1"/><rect x="30" y="2" width="2" height="26" rx="1"/></g></svg>'
@@ -263,22 +274,23 @@ function renderHeader() {
 }
 document.getElementById("switchBtn").onclick = () => { S.emp = null; S.item = null; store("ppm_employee", null); location.hash = ""; render(); };
 
-function errorBox(e, defaultTodo) {
+function errorBox(e, defaultTodo, id) {
   const todo = (e.todo && e.todo.length ? e.todo : defaultTodo) || [];
-  return `<div class="msg error fade" role="alert"><span class="ico">${I.err}</span>
-    <h3>${esc(e.title)}</h3>
+  return `<div class="msg error fade" role="alert"${id ? ` id="${id}"` : ""}><span class="ico">${I.err}</span>
+    <h2>${esc(e.title)}</h2>
     <div><p>${esc(e.body)}</p>${todo.length ? `<p class="todo">What to do</p><ol>${todo.map(x => `<li>${esc(x)}</li>`).join("")}</ol>` : ""}</div></div>`;
 }
 
 /* ---------- sign in (badge) ---------- */
 function renderSignIn() {
+  document.title = (S.empErr ? "Error: " : "") + "Sign in · PPM Production Item Tracking";
   app.innerHTML = `<div class="narrow"><section class="card pad">
     <div class="step-head"><div class="step-icon">${I.barcode}</div><div><div class="eyebrow">Before you start</div><h1>Scan your badge</h1></div></div>
     <form id="empForm" autocomplete="off"><label class="field" for="empInput">Employee ID</label>
-      <div class="scan-row"><input id="empInput" class="${S.empErr ? "bad" : ""}" placeholder="Scan your badge, or type e.g. EMP-0101" value="${esc(S.empTyped || "")}">
+      <div class="scan-row"><input id="empInput" class="${S.empErr ? "bad" : ""}"${S.empErr ? ' aria-invalid="true" aria-describedby="empErr"' : ""} placeholder="Scan your badge, or type e.g. EMP-0101" value="${esc(S.empTyped || "")}">
       <button class="btn btn-primary" id="empBtn">Sign in</button></div></form>
-    ${S.empErr ? errorBox(S.empErr) : `<p class="ready">Scanner ready. The box is selected, so just scan.</p>`}
-    <p class="note">Sample badges for testing: Assembly Cell EMP-0101, EMP-0102 · Test Lab EMP-0103 · Packaging EMP-0104 · Material Preparation EMP-0105 · Drilling EMP-0106 · inspectors EMP-0201, EMP-0202.</p>
+    ${S.empErr ? errorBox(S.empErr, null, "empErr") : `<p class="ready">Scanner ready. The box is selected, so just scan.</p>`}
+    <p class="note">Sample IDs for testing: operators EMP-0101, EMP-0102, EMP-0103 · inspectors EMP-0201, EMP-0202 · supervisor EMP-0301.</p>
   </section></div>`;
   const inp = document.getElementById("empInput"); inp.focus(); inp.select();
   document.getElementById("empForm").onsubmit = async ev => {
@@ -295,18 +307,19 @@ function renderSignIn() {
 
 /* ---------- step 1: item lookup ---------- */
 function renderLookup() {
+  document.title = (S.findErr ? "Error: " : "") + "Scan item · PPM Production Item Tracking";
   app.innerHTML = `<div class="narrow"><section class="card pad">
     <div class="step-head">${S.findErr ? "" : `<div class="step-icon">${I.barcode}</div>`}<div><div class="eyebrow">Step 1</div><h1>Scan the item's barcode</h1></div></div>
     <form id="findForm" autocomplete="off"><label class="field" for="itemInput">Production item ID</label>
-      <div class="scan-row"><input id="itemInput" class="${S.findErr ? "bad" : ""}" placeholder="Scan, or type the number under the barcode" value="${esc(S.lastId)}">
+      <div class="scan-row"><input id="itemInput" class="${S.findErr ? "bad" : ""}"${S.findErr ? ' aria-invalid="true" aria-describedby="findErr"' : ""} placeholder="Scan, or type the number under the barcode" value="${esc(S.lastId)}">
       <button class="btn btn-primary" id="findBtn">Find item</button></div></form>
     ${S.findErr
       ? `<p class="note" style="margin-top:8px">The number stays in the box (selected), so a new scan replaces it.</p>` +
-        errorBox(S.findErr, ["Compare the number with the label, digit by digit, and fix it.", "Or scan the barcode again. Hold the scanner 10–20 cm from the label.", "Still not found? Put the item aside and tell your supervisor. Don't record work on it."])
+        errorBox(S.findErr, ["Compare the number with the label, digit by digit, and fix it.", "Or scan the barcode again. Hold the scanner 10–20 cm from the label.", "Still not found? Put the item aside and tell your supervisor. Don't record work on it."], "findErr")
       : `<p class="ready">Scanner ready. The box is selected, so just scan.</p>
          <p class="note">Typing instead? Enter the number exactly as printed and tap <b>Find item</b>. Upper or lower case both work.</p>`}
   </section>
-  <section ${S.today.length ? "" : "hidden"}><div class="eyebrow" style="margin-bottom:10px">Items you worked on today</div>
+  <section ${S.today.length ? "" : "hidden"} aria-labelledby="todayHead"><h2 class="eyebrow" id="todayHead" style="margin-bottom:10px">Items you worked on today</h2>
     <div class="today">${S.today.map(x => `<button data-id="${esc(x.barcode)}"><span class="mono" style="font-weight:600">${esc(x.barcode)}</span><span>${esc(x.product_name)}</span><span class="when">Op ${x.sequence_no} ${esc(x.operation)} · ${t(x.at)}</span></button>`).join("")}</div>
   </section></div>`;
   const inp = document.getElementById("itemInput"); inp.focus(); inp.select();
@@ -321,7 +334,7 @@ async function findItem(raw) {
   const b = document.getElementById("findBtn"); if (b) { b.disabled = true; b.textContent = "Finding…"; }
   try {
     S.item = await rpc("ppm_get_item", { p_barcode: id });
-    S.findErr = null; S.saved = null; S.tab = "ops"; S.sel = S.item.current_sequence ?? null;
+    S.findErr = null; S.saved = null; S.tab = "ops"; S.sel = S.item.current_sequence ?? null; S.focus = "item";
     location.hash = S.item.barcode; render();
   } catch (e) { S.item = null; S.findErr = e; render(); }
 }
@@ -361,10 +374,10 @@ function stageText(ls) {
 
 function panelHtml(it) {
   const o = it.operations.find(x => x.sequence_no === S.sel) || it.operations.find(x => x.is_current);
-  const saved = S.saved ? `<div class="msg ok fade" role="status" style="margin-top:0"><span class="ico">${I.ok}</span><h3>Saved</h3>
+  const saved = S.saved ? `<div class="msg ok fade" id="savedMsg" tabindex="-1" style="margin-top:0"><span class="ico">${I.ok}</span><h2>Saved</h2>
       <div><p>Op ${S.saved.sequence_no} ${esc(S.saved.operation)} <b>${esc(S.saved.event)} at ${t(S.saved.time)}</b> by ${esc(S.saved.employee)}.</p>
       <p class="small" style="margin-top:6px">Confirmed: the item was reloaded from the database and shows this record.</p></div></div>` : "";
-  if (!o) return `${saved}<h2>Record progress</h2><p class="opname">All operations done</p><p class="hint">This item has finished its routing.</p>
+  if (!o) return `${saved}<h2>Record progress</h2><h3 class="opname">All operations done</h3><p class="hint">This item has finished its routing.</p>
     <button class="btn btn-outline btn-big" data-act="next">Done with this item — scan next</button>`;
   const opLabel = `Op ${o.sequence_no} · ${esc(o.operation)}`;
   const isInspector = S.emp.role === "Inspector";
@@ -372,27 +385,27 @@ function panelHtml(it) {
   let body = "";
   if (o.status === "Not started") {
     const attempt = (o.attempt_no || 0) + 1;
-    body = `<div class="eyebrow">${o.is_current ? "Next operation" : "Selected operation"}</div><p class="opname">${opLabel}</p>
+    body = `<div class="eyebrow">${o.is_current ? "Next operation" : "Selected operation"}</div><h3 class="opname">${opLabel}</h3>
       <p class="hint">${o.is_current ? "Not started yet" : "Not the next step: the database will check if it can start"}</p>
       ${isInspector ? `<p class="hint">You're signed in as an inspector. Operators start operations.</p>` :
       `<div class="saves"><b>When you tap Start, this is saved:</b>Employee: ${esc(S.emp.name)} (${esc(S.emp.code)})<br>Operation: ${o.sequence_no} ${esc(o.operation)} · attempt ${attempt}<br>Start time: set automatically</div>
-       <button class="btn btn-primary btn-big" data-act="start">▶&nbsp; Start Op ${o.sequence_no} — ${esc(o.operation)}</button>`}`;
+       <button class="btn btn-primary btn-big" data-act="start"><span aria-hidden="true">▶&nbsp; </span>Start Op ${o.sequence_no} — ${esc(o.operation)}</button>`}`;
   } else if (o.status === "In progress") {
-    body = `<div class="eyebrow">Selected operation</div><p class="opname">${opLabel}</p>
+    body = `<div class="eyebrow">Selected operation</div><h3 class="opname">${opLabel}</h3>
       <p class="hint">In progress since ${t(o.start_time)}, started by ${mine ? "you" : esc(o.employee)}</p>
       ${isInspector ? "" : `<div class="saves"><b>When you tap Finish, this is saved:</b>Employee: ${esc(S.emp.name)} (${esc(S.emp.code)})<br>Operation: ${o.sequence_no} ${esc(o.operation)} · attempt ${o.attempt_no}<br>Finish time: set automatically</div>
-      <button class="btn btn-primary btn-big" data-act="finish">✓&nbsp; Finish Op ${o.sequence_no} — ${esc(o.operation)}</button>`}`;
+      <button class="btn btn-primary btn-big" data-act="finish"><span aria-hidden="true">✓&nbsp; </span>Finish Op ${o.sequence_no} — ${esc(o.operation)}</button>`}`;
   } else if (o.status === "Awaiting inspection") {
-    body = `<div class="eyebrow">Selected operation</div><p class="opname">${opLabel}</p>
+    body = `<div class="eyebrow">Selected operation</div><h3 class="opname">${opLabel}</h3>
       <p class="hint">Finished ${t(o.end_time)} by ${esc(o.employee)}. It must pass inspection before the next step can start.</p>
       ${isInspector ? `<div class="saves"><b>When you choose a result, this is saved:</b>Inspector: ${esc(S.emp.name)} (${esc(S.emp.code)})<br>Operation: ${o.sequence_no} ${esc(o.operation)} · attempt ${o.attempt_no}<br>Inspection time: set automatically</div>
         <div class="split"><button class="btn btn-pass btn-big" data-act="pass">Pass</button><button class="btn btn-fail btn-big" data-act="fail">Fail</button></div>`
       : `<p class="hint"><b>Ask an inspector to check the item.</b> You'll be able to continue once it passes.</p>`}`;
   } else if (o.status === "Failed inspection") {
-    body = `<div class="eyebrow">Selected operation</div><p class="opname">${opLabel}</p>
+    body = `<div class="eyebrow">Selected operation</div><h3 class="opname">${opLabel}</h3>
       <p class="hint">Failed inspection at ${t(o.inspected_at)} (${esc(o.inspector)}). The item is on hold. Don't work on it: set it aside and tell your supervisor.</p>`;
   } else {
-    body = `<div class="eyebrow">Selected operation</div><p class="opname">${opLabel}</p>
+    body = `<div class="eyebrow">Selected operation</div><h3 class="opname">${opLabel}</h3>
       <p class="hint">Done at ${t(o.end_time)} by ${esc(o.employee)}${o.inspection_result === "Pass" ? `, inspection passed (${esc(o.inspector)})` : ""}.</p>`;
   }
   return `${saved}<h2>Record progress</h2>${body}<button class="btn btn-outline" data-act="next">Done with this item — scan next</button>`;
@@ -403,7 +416,7 @@ function renderItem() {
   const fresh = S.saved ? " fresh" : "";
   const head = `<section class="card summary">
     <div class="summary-top">
-      <div class="kv"><div class="eyebrow">Item ID</div><div class="big mono">${esc(it.barcode)}</div></div>
+      <div class="kv"><div class="eyebrow" id="itemIdLbl">Item ID</div><h1 class="big mono" id="itemHead" tabindex="-1" aria-describedby="itemIdLbl">${esc(it.barcode)}</h1></div>
       <div class="kv"><div class="eyebrow">Product</div><div class="big">${esc(it.product_name)}</div><div class="sub">${esc(it.product_code)} · Routing rev ${esc(it.routing_revision)}</div></div>
       <div class="kv"><div class="eyebrow">Production order</div><div class="big">${esc(it.production_order)}</div><div class="sub">Order status: ${esc(it.order_status)} · ${it.order_quantity} planned</div></div>
       <div class="kv"><div class="eyebrow">Item status</div>${itemPill(it)}</div>
@@ -412,21 +425,20 @@ function renderItem() {
     <div class="summary-bottom">
       <div><span class="lbl">Last recorded stage</span><span class="stage${fresh}">${esc(stageText(it.last_stage))}</span></div>
     </div></section>`;
-  const tabs = `<div class="tabs" role="tablist">
-    <button role="tab" aria-selected="${S.tab === "ops"}" data-tab="ops">Operations</button>
-    <button role="tab" aria-selected="${S.tab === "hist"}" data-tab="hist">History</button></div>`;
+  const tabBtn = (k, label) => `<button role="tab" id="tab-${k}" aria-controls="tabpanel" aria-selected="${S.tab === k}" tabindex="${S.tab === k ? 0 : -1}" data-tab="${k}">${label}</button>`;
+  const tabs = `<div class="tabs" role="tablist" aria-label="Item views">${tabBtn("ops", "Operations")}${tabBtn("hist", "History")}</div>`;
   let content;
   if (S.tab === "ops") {
     const rows = it.operations.map(o => {
       const cls = [o.sequence_no === S.sel ? "sel" : "", S.saved && S.saved.sequence_no === o.sequence_no && o.sequence_no !== S.sel ? "saved" : "",
                    o.status === "Not started" && !o.is_current && o.sequence_no !== S.sel ? "waiting" : ""].join(" ");
-      return `<tr class="${cls}" data-seq="${o.sequence_no}" tabindex="0">
+      return `<tr class="${cls}" data-seq="${o.sequence_no}">
         <td class="seq">${o.sequence_no}</td>
-        <td class="op">${esc(o.operation)}${o.inspection_required ? `<span class="tag">Inspection</span>` : ""}</td>
+        <td class="op"><button class="rowbtn" data-seq="${o.sequence_no}" aria-pressed="${o.sequence_no === S.sel}" aria-label="Op ${o.sequence_no} ${esc(o.operation)}">${esc(o.operation)}</button>${o.inspection_required ? `<span class="tag">Inspection</span>` : ""}</td>
         <td><div class="st">${statusCell(o, it)}${S.saved && S.saved.sequence_no === o.sequence_no ? `<span class="just">JUST SAVED</span>` : ""}</div></td></tr>`;
     }).join("");
     content = `<div class="work">
-      <section class="card table-wrap"><table><thead><tr><th>Seq</th><th>Operation</th><th>Status</th></tr></thead><tbody>${rows}</tbody></table></section>
+      <section class="card table-wrap"><table><caption class="sr-only">Routing operations for ${esc(it.barcode)}. Select an operation to record progress.</caption><thead><tr><th scope="col">Seq</th><th scope="col">Operation</th><th scope="col">Status</th></tr></thead><tbody>${rows}</tbody></table></section>
       <aside class="card panel" id="panel">${panelHtml(it)}</aside></div>`;
   } else {
     const ls = it.last_stage;
@@ -442,16 +454,38 @@ function renderItem() {
           ${ls ? `<div class="sub small">Recorded by ${esc(ls.by)} · ${d(ls.at)}${it.current_sequence ? ` · next step is Op ${it.current_sequence}` : ""}</div>` : ""}</section>
 </div>
       <section class="card table-wrap"><div style="padding:16px 18px"><h2>Recorded operations</h2></div>
-        <table><thead><tr><th>Seq</th><th>Operation</th><th>Attempt</th><th>Started</th><th>Finished</th><th>Employee</th><th>Result</th></tr></thead><tbody>${rows}</tbody></table></section>`;
+        <table><thead><tr><th scope="col">Seq</th><th scope="col">Operation</th><th scope="col">Attempt</th><th scope="col">Started</th><th scope="col">Finished</th><th scope="col">Employee</th><th scope="col">Result</th></tr></thead><tbody>${rows}</tbody></table></section>`;
   }
-  app.innerHTML = `<div class="wide">${head}${tabs}${content}</div>`;
+  document.title = `${it.barcode} · ${S.tab === "ops" ? "Operations" : "History"} · PPM Production Item Tracking`;
+  app.innerHTML = `<div class="wide">${head}${tabs}<div role="tabpanel" id="tabpanel" aria-labelledby="tab-${S.tab}">${content}</div></div>`;
 
-  app.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => { S.tab = b.dataset.tab; render(); });
-  app.querySelectorAll("tbody tr[data-seq]").forEach(r => {
-    const pick = () => { S.sel = Number(r.dataset.seq); S.saved = null; render(); };
-    r.onclick = pick; r.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(); } };
+  const tabsEls = [...app.querySelectorAll("[data-tab]")];
+  tabsEls.forEach((b, i) => {
+    b.onclick = () => { S.tab = b.dataset.tab; S.focus = "tab:" + S.tab; render(); };
+    b.onkeydown = e => {
+      if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+      e.preventDefault(); const nb = tabsEls[(i + (e.key === "ArrowRight" ? 1 : tabsEls.length - 1)) % tabsEls.length];
+      S.tab = nb.dataset.tab; S.focus = "tab:" + S.tab; render();
+    };
   });
+  // Mouse users can click anywhere on a row; keyboard and screen-reader users use the row's button.
+  app.querySelectorAll("tbody tr[data-seq]").forEach(r => {
+    r.onclick = () => { S.sel = Number(r.dataset.seq); S.saved = null; S.focus = "row:" + r.dataset.seq; render(); };
+  });
+  applyFocus();
   app.querySelectorAll("[data-act]").forEach(b => b.onclick = () => act(b.dataset.act, b));
+}
+
+/* ---------- keep keyboard focus in a sensible place after each re-render ---------- */
+function applyFocus() {
+  const f = S.focus; S.focus = null; if (!f) return;
+  let el = null;
+  if (f === "item") el = document.getElementById("itemHead");
+  else if (f === "saved") el = document.getElementById("savedMsg");
+  else if (f.startsWith("row:")) el = app.querySelector(`.rowbtn[data-seq="${f.slice(4)}"]`);
+  else if (f.startsWith("tab:")) el = document.getElementById("tab-" + f.slice(4));
+  else if (f === "panel") el = app.querySelector('#panel [data-act]:not([data-act="next"])') || app.querySelector("#panel h2");
+  if (el) { if (!el.matches("button, input, [tabindex]")) el.tabIndex = -1; el.focus(); }
 }
 
 /* ---------- actions: save, then reload from the database to confirm ---------- */
@@ -475,8 +509,9 @@ async function act(kind, btn) {
   const persisted = o && ((result.event === "started" && o.start_time) || (result.event === "finished" && o.end_time) ||
                           (result.event.startsWith("inspection") && o.inspected_at));
   if (persisted) {
-    S.saved = result;
+    S.saved = result; S.focus = "saved";
     if (result.event !== "started") S.sel = S.item.current_sequence ?? result.sequence_no;
+    announce(`Saved. Op ${result.sequence_no} ${result.operation} ${result.event} at ${t(result.time)}.`);
   } else {
     showModal({ kind: "error", title: "Couldn't confirm the save", body: "The database answered, but the reloaded item doesn't show the record.", todo: ["Tap Scan another item, then find this item again to check what was recorded.", "If it's still missing, tell your supervisor."] });
   }
@@ -502,12 +537,26 @@ function showModal(e) {
   go.hidden = !(e.kind === "blocked" && cur && goSeq !== S.sel);
   if (cur) go.textContent = `Go to Op ${cur.sequence_no} (next step)`;
   document.getElementById("scrim").hidden = false;
+  document.querySelector("header").inert = true; app.inert = true;
   document.getElementById("mClose").focus();
 }
-function hideModal() { document.getElementById("scrim").hidden = true; render(); }
-document.getElementById("mClose").onclick = hideModal;
-document.getElementById("mGo").onclick = () => { S.sel = goSeq; S.saved = null; hideModal(); };
-document.addEventListener("keydown", e => { if (e.key === "Escape" && !document.getElementById("scrim").hidden) hideModal(); });
+function hideModal(focus) {
+  document.getElementById("scrim").hidden = true;
+  document.querySelector("header").inert = false; app.inert = false;
+  S.focus = focus || "panel"; render();
+}
+document.getElementById("mClose").onclick = () => hideModal();
+document.getElementById("mGo").onclick = () => { S.sel = goSeq; S.saved = null; hideModal("row:" + goSeq); };
+document.addEventListener("keydown", e => {
+  if (document.getElementById("scrim").hidden) return;
+  if (e.key === "Escape") { hideModal(); return; }
+  if (e.key === "Tab") {   // keep Tab inside the open message
+    const f = [...document.querySelectorAll(".modal button:not([hidden])")];
+    const i = f.indexOf(document.activeElement);
+    e.preventDefault(); f[(i + (e.shiftKey ? f.length - 1 : 1)) % f.length].focus();
+  }
+});
+function announce(msg) { const l = document.getElementById("live"); l.textContent = ""; setTimeout(() => { l.textContent = msg; }, 50); }
 
 async function loadToday() {
   if (!S.emp) return;
