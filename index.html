@@ -203,15 +203,16 @@ td.op { font-weight: 600; }
 /* ---------- Connection to the PPM Supabase database ----------
    The page uses the project's public (anon) key. It can only call the
    ppm_* database functions; every rule is checked inside the database. */
-const SUPABASE_URL = "https://xuhhupanblypizgogfol.supabase.co";
-const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inh1aGh1cGFuYmx5cGl6Z29nZm9sIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTM3MjQ2ODksImV4cCI6MjEwOTMwMDY4OX0.dC0lqnXJHIynlLcCULU3HQPw0A1wTJS5Nf_H7zy-6XI";
+// All database calls go to this site's own /api/rpc endpoint. The database URL and key
+// live only in the server environment (Vercel environment variables), never in this page.
+const API_BASE = "/api/rpc";
 
 async function rpc(fn, args) {
   let res;
   try {
-    res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${fn}`, {
+    res = await fetch(`${API_BASE}/${fn}`, {
       method: "POST",
-      headers: { "apikey": SUPABASE_KEY, "Authorization": `Bearer ${SUPABASE_KEY}`, "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify(args)
     });
   } catch (e) {
