@@ -116,7 +116,7 @@ label.field { display: block; font-weight: 600; margin-bottom: 8px; }
 
 .work { display: grid; grid-template-columns: minmax(0, 1fr) 420px; gap: 22px; align-items: start; }
 @media (max-width: 1050px) { .work { grid-template-columns: 1fr; } }
-@media (max-width: 640px) { .col-wc { display: none; } td { padding: 12px 10px; } th { padding: 10px; } td.seq { width: 44px; } }
+@media (max-width: 640px) { td { padding: 12px 10px; } th { padding: 10px; } td.seq { width: 44px; } }
 .table-wrap { overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; }
 th { text-align: left; font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted);
@@ -133,9 +133,6 @@ tr.sel td.seq { color: var(--blue); }
 td.op { font-weight: 600; }
 .tag { display: inline-block; font-size: 12px; font-weight: 500; border: 1px solid #9aa1ab; border-radius: 4px; padding: 0 6px; margin-left: 8px; color: var(--fg); vertical-align: 2px; }
 .wc { color: var(--muted); font-size: 14px; white-space: nowrap; }
-.mine { display: inline-block; margin-left: 6px; font-size: 11px; font-weight: 700; letter-spacing: .04em; color: var(--blue-ink); background: var(--blue-bg); border: 1px solid #8fb2e8; border-radius: 4px; padding: 0 5px; vertical-align: 1px; }
-.elsewhere { background: var(--amber-bg); border: 1.5px dashed #b28a3c; border-radius: 8px; padding: 14px 16px; font-size: 14.5px; }
-.elsewhere b { display: block; margin-bottom: 4px; }
 .st { display: flex; align-items: center; gap: 10px; }
 .st svg { width: 26px; height: 26px; flex: none; }
 .st .s-done { color: var(--green); font-weight: 700; }
@@ -157,11 +154,10 @@ td.op { font-weight: 600; }
 .btn-fail { background: #fff; color: var(--red); border: 1.5px solid var(--red); }
 .hint { color: var(--muted); font-size: 14px; margin: 0; }
 
-.history-head { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+.history-head { display: grid; grid-template-columns: 1fr; gap: 18px; }
 @media (max-width: 800px) { .history-head { grid-template-columns: 1fr; } }
 .stagecard { padding: 18px 22px; border: 2px solid var(--fg); }
 .stagecard .big { font-size: 24px; font-weight: 700; }
-.loccard { padding: 18px 22px; border: 1.5px dashed #b28a3c; background: var(--amber-bg); }
 
 /* modal */
 .scrim { position: fixed; inset: 0; background: rgba(20, 24, 30, .55); display: grid; place-items: center; padding: 16px; z-index: 20; }
@@ -261,7 +257,7 @@ const I = {
 /* ---------- header ---------- */
 function renderHeader() {
   const who = document.getElementById("who"), sw = document.getElementById("switchBtn");
-  if (S.emp) { who.textContent = `${S.emp.name} · ${S.emp.role}${S.emp.work_center ? " · " + S.emp.work_center : ""} · ${S.emp.code}`; who.hidden = false; sw.hidden = false; }
+  if (S.emp) { who.textContent = `${S.emp.name} · ${S.emp.role} · ${S.emp.code}`; who.hidden = false; sw.hidden = false; }
   else { who.hidden = true; sw.hidden = true; }
 }
 document.getElementById("switchBtn").onclick = () => { S.emp = null; S.item = null; store("ppm_employee", null); location.hash = ""; render(); };
@@ -372,14 +368,12 @@ function panelHtml(it) {
   const opLabel = `Op ${o.sequence_no} · ${esc(o.operation)}`;
   const isInspector = S.emp.role === "Inspector";
   const mine = o.employee_code === S.emp.code;
-  const otherStation = S.emp.role === "Operator" && S.emp.work_center_code && o.work_center_code !== S.emp.work_center_code;
   let body = "";
   if (o.status === "Not started") {
     const attempt = (o.attempt_no || 0) + 1;
     body = `<div class="eyebrow">${o.is_current ? "Next operation" : "Selected operation"}</div><p class="opname">${opLabel}</p>
       <p class="hint">${o.is_current ? "Not started yet" : "Not the next step: the database will check if it can start"}</p>
       ${isInspector ? `<p class="hint">You're signed in as an inspector. Operators start operations.</p>` :
-      otherStation ? `<div class="elsewhere"><b>This operation is done at ${esc(o.work_center)}.</b>You're assigned to ${esc(S.emp.work_center)}, so you can't start it.${o.assigned_operators && o.assigned_operators.length ? ` Ask an operator there: ${esc(o.assigned_operators.join(", "))}.` : " No operator is assigned there. Tell your supervisor."}</div>` :
       `<div class="saves"><b>When you tap Start, this is saved:</b>Employee: ${esc(S.emp.name)} (${esc(S.emp.code)})<br>Operation: ${o.sequence_no} ${esc(o.operation)} · attempt ${attempt}<br>Start time: set automatically</div>
        <button class="btn btn-primary btn-big" data-act="start">▶&nbsp; Start Op ${o.sequence_no} — ${esc(o.operation)}</button>`}`;
   } else if (o.status === "In progress") {
@@ -395,7 +389,7 @@ function panelHtml(it) {
       : `<p class="hint"><b>Ask an inspector to check the item.</b> You'll be able to continue once it passes.</p>`}`;
   } else if (o.status === "Failed inspection") {
     body = `<div class="eyebrow">Selected operation</div><p class="opname">${opLabel}</p>
-      <p class="hint">Failed inspection at ${t(o.inspected_at)} (${esc(o.inspector)}). The item is blocked until a supervisor approves rework. Don't work on the item.</p>`;
+      <p class="hint">Failed inspection at ${t(o.inspected_at)} (${esc(o.inspector)}). The item is on hold. Don't work on it: set it aside and tell your supervisor.</p>`;
   } else {
     body = `<div class="eyebrow">Selected operation</div><p class="opname">${opLabel}</p>
       <p class="hint">Done at ${t(o.end_time)} by ${esc(o.employee)}${o.inspection_result === "Pass" ? `, inspection passed (${esc(o.inspector)})` : ""}.</p>`;
@@ -408,15 +402,14 @@ function renderItem() {
   const fresh = S.saved ? " fresh" : "";
   const head = `<section class="card summary">
     <div class="summary-top">
-      <div class="kv"><div class="eyebrow">Item ID</div><div class="big mono">${esc(it.barcode)}</div><div class="sub">Unit ${it.unit_seq} of ${it.order_quantity}</div></div>
+      <div class="kv"><div class="eyebrow">Item ID</div><div class="big mono">${esc(it.barcode)}</div></div>
       <div class="kv"><div class="eyebrow">Product</div><div class="big">${esc(it.product_name)}</div><div class="sub">${esc(it.product_code)} · Routing rev ${esc(it.routing_revision)}</div></div>
-      <div class="kv"><div class="eyebrow">Production order</div><div class="big">${esc(it.production_order)}</div><div class="sub">Order status: ${esc(it.order_status)} · ${esc(it.sales_order)}</div></div>
+      <div class="kv"><div class="eyebrow">Production order</div><div class="big">${esc(it.production_order)}</div><div class="sub">Order status: ${esc(it.order_status)} · ${it.order_quantity} planned</div></div>
       <div class="kv"><div class="eyebrow">Item status</div>${itemPill(it)}</div>
       <div class="actions"><button class="btn btn-outline" data-act="next">Scan another item</button></div>
     </div>
     <div class="summary-bottom">
       <div><span class="lbl">Last recorded stage</span><span class="stage${fresh}">${esc(stageText(it.last_stage))}</span></div>
-      <div><span class="lbl">Physical location</span><span class="small">Not tracked — check the floor</span></div>
     </div></section>`;
   const tabs = `<div class="tabs" role="tablist">
     <button role="tab" aria-selected="${S.tab === "ops"}" data-tab="ops">Operations</button>
@@ -429,11 +422,10 @@ function renderItem() {
       return `<tr class="${cls}" data-seq="${o.sequence_no}" tabindex="0">
         <td class="seq">${o.sequence_no}</td>
         <td class="op">${esc(o.operation)}${o.inspection_required ? `<span class="tag">Inspection</span>` : ""}</td>
-        <td class="wc col-wc" title="${esc(o.work_center_code)}">${esc(o.work_center)}${S.emp.work_center_code === o.work_center_code ? `<span class="mine">YOURS</span>` : ""}</td>
         <td><div class="st">${statusCell(o, it)}${S.saved && S.saved.sequence_no === o.sequence_no ? `<span class="just">JUST SAVED</span>` : ""}</div></td></tr>`;
     }).join("");
     content = `<div class="work">
-      <section class="card table-wrap"><table><thead><tr><th>Seq</th><th>Operation</th><th class="col-wc">Work center</th><th>Status</th></tr></thead><tbody>${rows}</tbody></table></section>
+      <section class="card table-wrap"><table><thead><tr><th>Seq</th><th>Operation</th><th>Status</th></tr></thead><tbody>${rows}</tbody></table></section>
       <aside class="card panel" id="panel">${panelHtml(it)}</aside></div>`;
   } else {
     const ls = it.last_stage;
@@ -447,8 +439,7 @@ function renderItem() {
         <section class="card stagecard"><div class="eyebrow">Last recorded stage</div>
           <div class="big">${ls ? `Op ${ls.sequence_no} ${esc(ls.operation)} · ${esc(ls.event)} ${t(ls.at)}` : "Nothing recorded yet"}</div>
           ${ls ? `<div class="sub small">Recorded by ${esc(ls.by)} · ${d(ls.at)}${it.current_sequence ? ` · next step is Op ${it.current_sequence}` : ""}</div>` : ""}</section>
-        <section class="card loccard"><div class="eyebrow">Physical location</div><div style="font-weight:700;font-size:18px">Not tracked by the system</div>
-          <div class="small">The last stage tells you what was recorded, not where the item is now.</div></section></div>
+</div>
       <section class="card table-wrap"><div style="padding:16px 18px"><h2>Recorded operations</h2></div>
         <table><thead><tr><th>Seq</th><th>Operation</th><th>Attempt</th><th>Started</th><th>Finished</th><th>Employee</th><th>Result</th></tr></thead><tbody>${rows}</tbody></table></section>`;
   }

@@ -11,6 +11,6 @@ and record operation starts, finishes and inspections in the Supabase (PostgreSQ
   Packaging `EMP-0104` · inspectors `EMP-0201`, `EMP-0202`.
 - Enter an item ID from `PI-2026-000001` to `PI-2026-000029`.
 
-All rules (operation order, inspections, assigned work center, only the starter can finish)
+All rules (operation order, inspections, order must be released, only the starter can finish)
 are checked inside the database. The page uses Supabase's public key and can only call the
 `ppm_*` database functions; the tables themselves are not readable from the web.
