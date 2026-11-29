@@ -287,10 +287,9 @@ function renderSignIn() {
   app.innerHTML = `<div class="narrow"><section class="card pad">
     <div class="step-head"><div class="step-icon">${I.barcode}</div><div><div class="eyebrow">Before you start</div><h1>Scan your badge</h1></div></div>
     <form id="empForm" autocomplete="off"><label class="field" for="empInput">Employee ID</label>
-      <div class="scan-row"><input id="empInput" class="${S.empErr ? "bad" : ""}"${S.empErr ? ' aria-invalid="true" aria-describedby="empErr"' : ""} placeholder="Scan your badge, or type e.g. EMP-0101" value="${esc(S.empTyped || "")}">
+      <div class="scan-row"><input id="empInput" class="${S.empErr ? "bad" : ""}"${S.empErr ? ' aria-invalid="true" aria-describedby="empErr"' : ""} placeholder="Scan your badge, or type your employee ID" value="${esc(S.empTyped || "")}">
       <button class="btn btn-primary" id="empBtn">Sign in</button></div></form>
     ${S.empErr ? errorBox(S.empErr, null, "empErr") : `<p class="ready">Scanner ready. The box is selected, so just scan.</p>`}
-    <p class="note">Sample IDs for testing: operators EMP-0101, EMP-0102, EMP-0103 · inspectors EMP-0201, EMP-0202 · supervisor EMP-0301.</p>
   </section></div>`;
   const inp = document.getElementById("empInput"); inp.focus(); inp.select();
   document.getElementById("empForm").onsubmit = async ev => {
