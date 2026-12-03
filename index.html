@@ -109,6 +109,8 @@ label.field { display: block; font-weight: 600; margin-bottom: 8px; }
 .kv .eyebrow { font-size: 11.5px; }
 .kv .big { font-size: 22px; font-weight: 700; margin-top: 2px; }
 .kv .sub { color: var(--muted); font-size: 14px; }
+dl.kv, dl.kv dd, dl.inline-kv, dl.inline-kv dd { margin: 0; }
+dl.inline-kv dt, dl.inline-kv dd { display: inline; }
 .pill { display: inline-block; margin-top: 4px; padding: 4px 14px; border-radius: 999px; font-weight: 600; font-size: 15px; border: 1.5px solid; }
 .pill.inprog { color: var(--blue-ink); background: var(--blue-bg); border-color: #8fb2e8; }
 .pill.done { color: var(--green); background: var(--green-bg); border-color: #8cc3a0; }
@@ -196,12 +198,12 @@ td.op { font-weight: 600; }
 <div id="live" class="sr-only" aria-live="polite" aria-atomic="true"></div>
 
 <div class="scrim" id="scrim" hidden>
-  <div class="modal" role="alertdialog" aria-modal="true" aria-labelledby="mTitle" aria-describedby="mBody mSaved">
+  <div class="modal" role="alertdialog" aria-modal="true" aria-labelledby="mTitle" aria-describedby="mBody mTodoBox mSaved">
     <div class="modal-head">
       <svg width="30" height="34" viewBox="0 0 24 28" aria-hidden="true"><rect x="3" y="12" width="18" height="14" rx="3" fill="none" stroke="#a4231f" stroke-width="2.4"/><path d="M7 12V8a5 5 0 0 1 10 0v4" fill="none" stroke="#a4231f" stroke-width="2.4"/></svg>
       <div><h2 id="mTitle">Message</h2><p id="mBody"></p></div>
     </div>
-    <div class="todo-box"><b>What to do</b><ol id="mTodo"></ol></div>
+    <div class="todo-box" id="mTodoBox"><b>What to do:</b><ol id="mTodo"></ol></div>
     <p class="small" id="mSaved">Nothing was saved.</p>
     <div class="modal-foot">
       <button class="btn btn-outline" id="mClose">Close</button>
@@ -295,7 +297,7 @@ function renderSignIn() {
   document.getElementById("empForm").onsubmit = async ev => {
     ev.preventDefault();
     const code = inp.value.trim(); S.empTyped = code;
-    const b = document.getElementById("empBtn"); b.disabled = true; b.textContent = "Checking…";
+    const b = document.getElementById("empBtn"); b.disabled = true; b.textContent = "Checking…"; announce("Checking your employee ID…");
     try {
       S.emp = await rpc("ppm_get_employee", { p_employee_code: code });
       S.empErr = null; store("ppm_employee", S.emp.code); render(); loadToday();
@@ -331,6 +333,7 @@ async function findItem(raw) {
   S.lastId = id;
   if (!id) { S.findErr = { title: "Enter an item ID", body: "The box is empty. Nothing was recorded.", todo: ["Scan the item's barcode, or type the number printed under it."] }; S.item = null; render(); return; }
   const b = document.getElementById("findBtn"); if (b) { b.disabled = true; b.textContent = "Finding…"; }
+  announce(`Finding item ${id}…`);   // accessibility fix (WCAG 4.1.3): busy state is announced, not only shown
   try {
     S.item = await rpc("ppm_get_item", { p_barcode: id });
     S.findErr = null; S.saved = null; S.tab = "ops"; S.sel = S.item.current_sequence ?? null; S.focus = "item";
@@ -413,16 +416,18 @@ function panelHtml(it) {
 function renderItem() {
   const it = S.item;
   const fresh = S.saved ? " fresh" : "";
-  const head = `<section class="card summary">
+  // Accessibility fix (WCAG 1.3.1): each label/value pair is a <dl>, so screen readers announce
+  // "Product: Angled Control Box Mount" instead of one run-on line of text.
+  const head = `<section class="card summary" aria-label="Item summary">
     <div class="summary-top">
       <div class="kv"><div class="eyebrow" id="itemIdLbl">Item ID</div><h1 class="big mono" id="itemHead" tabindex="-1" aria-describedby="itemIdLbl">${esc(it.barcode)}</h1></div>
-      <div class="kv"><div class="eyebrow">Product</div><div class="big">${esc(it.product_name)}</div><div class="sub">${esc(it.product_code)} · Routing rev ${esc(it.routing_revision)}</div></div>
-      <div class="kv"><div class="eyebrow">Production order</div><div class="big">${esc(it.production_order)}</div><div class="sub">Order status: ${esc(it.order_status)} · ${it.order_quantity} planned</div></div>
-      <div class="kv"><div class="eyebrow">Item status</div>${itemPill(it)}</div>
+      <dl class="kv"><dt class="eyebrow">Product</dt><dd class="big">${esc(it.product_name)}</dd><dd class="sub">${esc(it.product_code)} · Routing rev ${esc(it.routing_revision)}</dd></dl>
+      <dl class="kv"><dt class="eyebrow">Production order</dt><dd class="big">${esc(it.production_order)}</dd><dd class="sub">Order status: ${esc(it.order_status)} · ${it.order_quantity} planned</dd></dl>
+      <dl class="kv"><dt class="eyebrow">Item status</dt><dd>${itemPill(it)}</dd></dl>
       <div class="actions"><button class="btn btn-outline" data-act="next">Scan another item</button></div>
     </div>
     <div class="summary-bottom">
-      <div><span class="lbl">Last recorded stage</span><span class="stage${fresh}">${esc(stageText(it.last_stage))}</span></div>
+      <dl class="inline-kv"><dt class="lbl">Last recorded stage</dt> <dd class="stage${fresh}">${esc(stageText(it.last_stage))}</dd></dl>
     </div></section>`;
   const tabBtn = (k, label) => `<button role="tab" id="tab-${k}" aria-controls="tabpanel" aria-selected="${S.tab === k}" tabindex="${S.tab === k ? 0 : -1}" data-tab="${k}">${label}</button>`;
   const tabs = `<div class="tabs" role="tablist" aria-label="Item views">${tabBtn("ops", "Operations")}${tabBtn("hist", "History")}</div>`;
@@ -448,12 +453,12 @@ function renderItem() {
         <td>${h.end_time ? "Done" : "In progress"}${h.inspection_result ? ` · Inspection <b>${h.inspection_result === "Pass" ? "passed" : "failed"}</b> ${t(h.inspected_at)} (${esc(h.inspector)})` : ""}</td></tr>`).join("")
       : `<tr><td colspan="7" class="small" style="cursor:default">No work has been recorded on this item yet.</td></tr>`;
     content = `<div class="history-head">
-        <section class="card stagecard"><div class="eyebrow">Last recorded stage</div>
-          <div class="big">${ls ? `Op ${ls.sequence_no} ${esc(ls.operation)} · ${esc(ls.event)} ${t(ls.at)}` : "Nothing recorded yet"}</div>
-          ${ls ? `<div class="sub small">Recorded by ${esc(ls.by)} · ${d(ls.at)}${it.current_sequence ? ` · next step is Op ${it.current_sequence}` : ""}</div>` : ""}</section>
+        <section class="card stagecard"><dl class="kv"><dt class="eyebrow">Last recorded stage</dt>
+          <dd class="big">${ls ? `Op ${ls.sequence_no} ${esc(ls.operation)} · ${esc(ls.event)} ${t(ls.at)}` : "Nothing recorded yet"}</dd>
+          ${ls ? `<dd class="sub small">Recorded by ${esc(ls.by)} · ${d(ls.at)}${it.current_sequence ? ` · next step is Op ${it.current_sequence}` : ""}</dd>` : ""}</dl></section>
 </div>
       <section class="card table-wrap"><div style="padding:16px 18px"><h2>Recorded operations</h2></div>
-        <table><thead><tr><th scope="col">Seq</th><th scope="col">Operation</th><th scope="col">Attempt</th><th scope="col">Started</th><th scope="col">Finished</th><th scope="col">Employee</th><th scope="col">Result</th></tr></thead><tbody>${rows}</tbody></table></section>`;
+        <table><caption class="sr-only">Recorded operations for ${esc(it.barcode)}, oldest first</caption><thead><tr><th scope="col">Seq</th><th scope="col">Operation</th><th scope="col">Attempt</th><th scope="col">Started</th><th scope="col">Finished</th><th scope="col">Employee</th><th scope="col">Result</th></tr></thead><tbody>${rows}</tbody></table></section>`;
   }
   document.title = `${it.barcode} · ${S.tab === "ops" ? "Operations" : "History"} · PPM Production Item Tracking`;
   app.innerHTML = `<div class="wide">${head}${tabs}<div role="tabpanel" id="tabpanel" aria-labelledby="tab-${S.tab}">${content}</div></div>`;
@@ -498,7 +503,7 @@ async function act(kind, btn) {
     fail: ["ppm_record_inspection", { p_barcode: it.barcode, p_sequence_no: seq, p_employee_code: S.emp.code, p_result: "Fail" }]
   };
   app.querySelectorAll("[data-act]").forEach(b => b.disabled = true);
-  btn.textContent = "Saving…";
+  btn.textContent = "Saving…"; announce("Saving…");
   let result;
   try { result = await rpc(...calls[kind]); }
   catch (e) { await refresh(); render(); showModal(e); return; }
